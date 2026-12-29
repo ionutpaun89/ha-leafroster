@@ -1,0 +1,20 @@
+{
+  "name": "leafroster",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/panel.ts --bundle --format=esm --minify --loader:.svg=dataurl --outfile=../custom_components/leafroster/frontend/panel.js"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "lit": "3.3.1",
+    "lucide": "0.562.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.2",
+    "playwright-core": "1.57.0",
+    "prettier": "3.7.4",
+    "typescript": "5.9.3"
+  }
+}

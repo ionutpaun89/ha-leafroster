@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up LeafRoster",
+        "description": "Set up a local plant collection. All signed-in Home Assistant users can view and edit it."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "LeafRoster is already configured."
+    }
+  },
+  "services": {
+    "mark_care_done": {
+      "name": "Mark care done",
+      "description": "Record care completed today for the selected plants.",
+      "fields": {
+        "plant_ids": {
+          "name": "Plant IDs",
+          "description": "Enter one plant UUID per item. Find it in the plant's date sensor attributes."
+        },
+        "activity": {
+          "name": "Activity",
+          "description": "Select a due or overdue activity."
+        }
+      }
+    },
+    "postpone_care": {
+      "name": "Postpone care",
+      "description": "Shift the current occurrence and future schedule.",
+      "fields": {
+        "plant_ids": {
+          "name": "Plant IDs",
+          "description": "Enter one plant UUID per item. Find it in the plant's date sensor attributes."
+        },
+        "activity": {
+          "name": "Activity",
+          "description": "Select a due or overdue activity."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Days to add to the current due date."
+        }
+      }
+    },
+    "move_plants": {
+      "name": "Move plants",
+      "description": "Move selected plants to an existing Area.",
+      "fields": {
+        "plant_ids": {
+          "name": "Plant IDs",
+          "description": "Enter one plant UUID per item. Find it in the plant's date sensor attributes."
+        },
+        "area_id": {
+          "name": "Destination",
+          "description": "Choose an existing Home Assistant Area."
+        }
+      }
+    }
+  }
+}

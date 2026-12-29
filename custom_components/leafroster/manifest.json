@@ -1,0 +1,15 @@
+{
+  "domain": "leafroster",
+  "name": "LeafRoster",
+  "after_dependencies": ["frontend", "panel_custom"],
+  "codeowners": ["@ionutpaun89"],
+  "config_flow": true,
+  "dependencies": ["http", "websocket_api"],
+  "documentation": "https://github.com/ionutpaun89/ha-leafroster",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/ionutpaun89/ha-leafroster/issues",
+  "requirements": ["Pillow==12.3.0"],
+  "single_config_entry": true,
+  "version": "1.2.0"
+}

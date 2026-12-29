@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurează LeafRoster",
+        "description": "Configurează o colecție locală de plante. Toți utilizatorii autentificați în Home Assistant o pot vedea și modifica."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "LeafRoster este deja configurat."
+    }
+  },
+  "services": {
+    "mark_care_done": {
+      "name": "Marchează ca efectuată",
+      "description": "Înregistrează îngrijirea de azi pentru plantele selectate.",
+      "fields": {
+        "plant_ids": {
+          "name": "ID-uri plante",
+          "description": "Introdu câte un UUID pentru fiecare plantă. Îl găsești în atributele senzorului cu data activității."
+        },
+        "activity": {
+          "name": "Activitate",
+          "description": "Alege o activitate de azi sau restantă."
+        }
+      }
+    },
+    "postpone_care": {
+      "name": "Amână îngrijirea",
+      "description": "Decalează activitatea și programul viitor.",
+      "fields": {
+        "plant_ids": {
+          "name": "ID-uri plante",
+          "description": "Introdu câte un UUID pentru fiecare plantă. Îl găsești în atributele senzorului cu data activității."
+        },
+        "activity": {
+          "name": "Activitate",
+          "description": "Alege o activitate de azi sau restantă."
+        },
+        "days": {
+          "name": "Zile",
+          "description": "Zile adăugate la data programată."
+        }
+      }
+    },
+    "move_plants": {
+      "name": "Mută plantele",
+      "description": "Mută plantele selectate într-o zonă existentă.",
+      "fields": {
+        "plant_ids": {
+          "name": "ID-uri plante",
+          "description": "Introdu câte un UUID pentru fiecare plantă. Îl găsești în atributele senzorului cu data activității."
+        },
+        "area_id": {
+          "name": "Destinație",
+          "description": "Alege o zonă existentă în Home Assistant."
+        }
+      }
+    }
+  }
+}

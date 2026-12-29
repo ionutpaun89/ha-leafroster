@@ -1,0 +1,43 @@
+mark_care_done:
+  fields:
+    plant_ids:
+      required: true
+      selector:
+        text:
+          multiple: true
+    activity:
+      required: true
+      selector:
+        select:
+          options: [watering, fertilizing, misting, cleaning, repotting]
+postpone_care:
+  fields:
+    plant_ids:
+      required: true
+      selector:
+        text:
+          multiple: true
+    activity:
+      required: true
+      selector:
+        select:
+          options: [watering, fertilizing, misting, cleaning, repotting]
+    days:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 730
+          step: 1
+          mode: box
+move_plants:
+  fields:
+    plant_ids:
+      required: true
+      selector:
+        text:
+          multiple: true
+    area_id:
+      required: true
+      selector:
+        area:

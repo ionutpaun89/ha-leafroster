@@ -1,0 +1,187 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+const bridge = spawn(
+  process.env.PYTHON || "python3",
+  ["tests/care_bridge.py"],
+  {
+    cwd: "..",
+    env: { ...process.env, PYTHONPATH: "." },
+    stdio: ["pipe", "pipe", "inherit"],
+  },
+);
+const lines = createInterface({ input: bridge.stdout })[Symbol.asyncIterator]();
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addScriptTag({
+    path: "../custom_components/leafroster/frontend/panel.js",
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.exposeFunction("care", async (payload) => {
+    bridge.stdin.write(JSON.stringify(payload) + "\n");
+    return JSON.parse((await lines.next()).value);
+  });
+  await page.evaluate(() => {
+    const plants = [];
+    const rooms = [
+      {
+        name: "Terasă",
+        area_id: "terrace",
+        revision: 0,
+        room_type: "outdoor",
+        default_light: "sunny",
+        misting_enabled: false,
+      },
+    ];
+    const panel = document.createElement("leafroster-panel");
+    document.body.style.margin = 0;
+    document.body.append(panel);
+    panel.hass = {
+      language: "ro",
+      themes: { darkMode: false },
+      states: {},
+      callWS: async ({ type, ...params }) => {
+        switch (type.slice(11)) {
+          case "reminders":
+            if (params.action === "test") return { failed: [] };
+            if (params.action === "save") window.preferences = params.settings;
+            return {
+              settings: window.preferences || {
+                enabled: false,
+                days: [0, 1, 2, 3, 4, 5, 6],
+                targets: [],
+                activities: ["watering", "repotting"],
+                time: "09:00",
+                evening: false,
+                evening_time: "19:00",
+                advance: 0,
+              },
+              targets: { "persistent_notification.create": "Home Assistant" },
+              timezone: "Europe/Bucharest",
+            };
+          case "care/list":
+            return window.care(null);
+          case "care/apply":
+            return window.care(params);
+          case "plants/list":
+            return { plants: [...plants] };
+          case "rooms/list":
+            return { rooms, pot_materials: [], soil_types: [] };
+          case "plants/create":
+            plants.push({ ...params, id: "1", revision: 1 });
+            return { plant: plants[0] };
+          case "photos/get":
+            return { data: null };
+          case "photos/list":
+            return { photos: [] };
+          case "rooms/update":
+            Object.assign(rooms[0], params);
+            return { room: rooms[0] };
+          default:
+            throw Error(type);
+        }
+      },
+    };
+  });
+  await page.setViewportSize({ width: 919, height: 810 });
+  const sidebar = await page.addStyleTag({
+    content: "body { margin-left: 256px !important; }",
+  });
+  const buttons = await page.locator("leafroster-panel nav button").all();
+  assert.equal(buttons.length, 5);
+  for (const button of buttons) {
+    const box = await button.boundingBox();
+    assert.ok(box && box.x >= 256 && box.x + box.width <= 919 && box.y > 700);
+    await button.click({ trial: true });
+  }
+  await sidebar.evaluate((el) => el.remove());
+  await page.setViewportSize({ width: 375, height: 810 });
+  await page.locator("button.primary").click();
+  await page.locator("[name=name]").fill("Lămâi");
+  await page.locator("form button.primary").click();
+  await page.locator(".card").waitFor();
+  await page.locator(".card").click();
+  assert.equal(await page.locator("[name=name]").inputValue(), "Lămâi");
+  await page.locator("lr-editor header button").click();
+  await page.getByText("Camere", { exact: true }).click();
+  await page.locator(".room").click();
+  await page.locator("input[type=checkbox]").check();
+  await page.locator("button.primary").click();
+  await page.locator(".room").waitFor();
+  assert.match(await page.locator(".room").innerText(), /Da/);
+  await page.evaluate(() => {
+    const p = document.querySelector("leafroster-panel");
+    p.hass = { ...p.hass, language: "en", themes: { darkMode: true } };
+  });
+  await page.setViewportSize({ width: 1250, height: 800 });
+  await page.getByText("Plants", { exact: true }).click();
+  await page.locator("[dark] .card").waitFor();
+  await page.getByText("Select", { exact: true }).click();
+  await page.getByText(/Select all/).click();
+  await page.locator("[name=operation]").selectOption("schedule");
+  await page.locator("[name=days]").fill("7");
+  await page.locator("[name=first]").fill("2026-06-01");
+  await page.getByText(/Preview/).click();
+  await page.getByText("Select", { exact: true }).waitFor();
+  await page.getByText("Care", { exact: true }).click();
+  const care = page.locator("lr-care");
+  await care.locator("select").first().selectOption({ index: 1 });
+  await care.getByText("Schedule", { exact: true }).first().click();
+  await care.locator("[name=watering]").check();
+  await care.locator("[name=watering0]").fill("7");
+  await care.getByText("Copy January to all months").click();
+  await care.locator("[name=first]").fill("2026-06-01");
+  await care.getByText("Save", { exact: true }).click();
+  await care.getByText("Log care").click();
+  await care.getByText("Postpone", { exact: true }).click();
+  await care.getByText(/2026-06-10.*2026-06-17/).waitFor();
+  await care.getByText("Log care").click();
+  await care.getByText("Done", { exact: true }).click();
+  await care.getByText(/Last done.*2026-06-01/s).waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await care.getByText("Schedule", { exact: true }).last().click();
+  await care.locator("[name=repotMode]").selectOption("repeat");
+  await care.getByText("2 years", { exact: true }).click();
+  for (const month of [1, 2, 6, 7, 8, 9, 10, 11, 12])
+    await care.locator('[name=allowed][value="' + month + '"]').uncheck();
+  await care.locator("[name=first]").fill("2026-09-10");
+  await care.getByText("Save", { exact: true }).click();
+  await care.getByText(/2029-03-01.*2031-03-01/s).waitFor();
+  await care.getByText("Schedule", { exact: true }).last().click();
+  assert.equal(await care.locator("[name=allowed]:checked").count(), 3);
+  assert.equal(await care.locator("[name=period]").inputValue(), "2");
+  await care.getByText("Cancel", { exact: true }).click();
+  await care.getByText(/‹\s+Today/).click();
+  await care.getByText("Profiles", { exact: true }).click();
+  await care.getByText(/New profile/).click();
+  await care.locator("[name=name]").fill("Indoor");
+  await care.locator("[name=repotMode]").selectOption("repeat");
+  await care.getByText("6 months", { exact: true }).click();
+  await care.getByText("Save", { exact: true }).click();
+  await care.getByText("Indoor", { exact: true }).waitFor();
+  await care.getByText("History", { exact: true }).click();
+  await care.getByText(/2026-06-01.*Postpone/s).waitFor();
+  await page.getByText("Settings", { exact: true }).click();
+  const alerts = page.locator("lr-reminders");
+  await alerts.getByLabel("Enable notifications").check();
+  assert.ok(await alerts.getByText("Save", { exact: true }).isDisabled());
+  await alerts.getByLabel("Home Assistant inbox").check();
+  await alerts.getByLabel("Evening reminder").check();
+  await alerts.getByLabel("Repotting notice").selectOption("14");
+  await alerts.getByText("Save", { exact: true }).click();
+  await alerts.getByText("Notifications saved.").waitFor();
+  await alerts.getByText("Send test notification").click();
+  await alerts.getByText("Test sent.").waitFor();
+  assert.equal(await page.evaluate(() => window.preferences.advance), 14);
+  assert.ok(await alerts.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  assert.deepEqual(errors, []);
+  console.log("Mobile and desktop smoke checks passed");
+} finally {
+  bridge.stdin.end();
+  await browser.close();
+}
