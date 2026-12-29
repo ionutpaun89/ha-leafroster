@@ -117,6 +117,7 @@ def _change(db, cmd, actor, areas, today, profiles, rooms, plants):
         if a:
             old_rule = overrides.get(a)
             if "rule" in cmd:
+                states.get(a,{}).pop("preserved_date",None)
                 if cmd["rule"] is None:
                     overrides.pop(a, None)
                 else:

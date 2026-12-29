@@ -118,6 +118,181 @@ class Transfer extends LitElement {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     this.message = this.t("Export ready", "Export pregătit");
   }
+  replace = false;
+  keep = true;
+  async profiles(apply = false) {
+    const t = this.t;
+    try {
+      const result = await this.call("profiles/import", {
+        data: this.data,
+        replace: this.replace,
+        keep: this.keep,
+        ...(apply ? { confirmation: this.report.token } : {}),
+      });
+      if (apply) {
+        this.message =
+          t("Profiles added", "Profiluri adăugate") +
+          " · " +
+          result.added +
+          " / " +
+          t("Plants updated", "Plante actualizate") +
+          " · " +
+          result.updated;
+        this.report = null;
+        this.dispatchEvent(new CustomEvent("changed"));
+      } else this.report = result;
+    } catch (e: any) {
+      this.report = null;
+      const errors: Record<string, string> = {
+        unknown_plant: t(
+          "A plant is missing or archived. Check the collection.",
+          "O plantă lipsește sau este arhivată. Verifică lista.",
+        ),
+        stale_preview: t(
+          "Schedules changed. Select the file again.",
+          "Programul s-a schimbat. Alege din nou fișierul.",
+        ),
+        profile_conflict: t(
+          "A profile was edited locally. Import cancelled.",
+          "Un profil a fost modificat local. Import anulat.",
+        ),
+      };
+      throw Error(
+        errors[e.code] ||
+          e.message ||
+          t("Invalid profile file", "Fișier de profiluri invalid"),
+      );
+    }
+  }
+  describe(rule: any) {
+    if (!rule?.enabled) return this.t("Off", "Oprit");
+    if (rule.intervals)
+      return rule.intervals.every((n: number) => n === rule.intervals[0])
+        ? rule.intervals[0] + " " + this.t("days", "zile")
+        : rule.intervals.map((n: number) => n || "–").join(" · ");
+    if (rule.interval_months)
+      return (
+        rule.interval_months +
+        " " +
+        this.t("months", "luni") +
+        " (" +
+        rule.allowed_months.join(", ") +
+        ")"
+      );
+    return rule.next_date || "—";
+  }
+  profilePreview() {
+    const t = this.t,
+      r = this.report;
+    const rows = r.changes.flatMap((c: any) => c.rows);
+    const label: Record<string, string> = {
+      watering: t("Water", "Udare"),
+      misting: t("Mist", "Pulverizare"),
+      fertilizing: t("Fertilize", "Fertilizare"),
+      cleaning: t("Clean leaves", "Curățare frunze"),
+      repotting: t("Repot", "Replantare"),
+    };
+    return html`<section class="plan">
+      <h3>${t("Care profiles", "Profiluri de îngrijire")}</h3>
+      <p>
+        ${t(
+          "Only schedules change. Photos, rooms and history are kept.",
+          "Se modifică doar programele. Fotografiile, camerele și istoricul se păstrează.",
+        )}
+      </p>
+      <label
+        ><input
+          type="checkbox"
+          .checked=${this.replace}
+          @change=${(e: any) => {
+            this.replace = e.target.checked;
+            void this.run(() => this.profiles());
+          }}
+        />${t(
+          "Replace individual rules covered by the profiles",
+          "Înlocuiește regulile individuale incluse în profiluri",
+        )}</label
+      >
+      <label
+        ><input
+          type="checkbox"
+          .checked=${this.keep}
+          @change=${(e: any) => {
+            this.keep = e.target.checked;
+            void this.run(() => this.profiles());
+          }}
+        />${t(
+          "Keep the next date for active rules, even during a seasonal pause",
+          "Păstrează următoarea dată pentru regulile active, inclusiv în pauza sezonieră",
+        )}</label
+      >
+      <h3>
+        ${r.added} ${t("new profiles", "profiluri noi")} · ${r.updated}
+        ${t("plants to update", "plante de actualizat")}
+      </h3>
+      <p>
+        ${t("Rules changed", "Reguli modificate")} · ${rows.length} /
+        ${t("Dates changed", "Date modificate")} ·
+        ${rows.filter((row: any) => row.prior !== row.next).length}
+      </p>
+      ${!this.replace && r.changes.some((c: any) => c.retained.length)
+        ? html`<p>
+            ${t(
+              "Individual rules still take priority. Select Replace above to use profile schedules.",
+              "Regulile individuale au prioritate. Bifează Înlocuiește pentru a folosi programele profilurilor.",
+            )}
+          </p>`
+        : nothing}
+      <small
+        >${t(
+          "Before → after. Intervals in days from Jan to Dec. A dash means paused. Repotting lists allowed month numbers.",
+          "Înainte → după. Intervale în zile din ianuarie până în decembrie. Linia indică pauză. La replantare apar numerele lunilor permise.",
+        )}</small
+      >
+      ${r.changes.map(
+        (c: any) =>
+          html`<details>
+            <summary>
+              ${c.name} · ${c.previous ? c.previous + " → " : ""}${c.profile}
+              (${c.rows.length})
+            </summary>
+            ${c.retained.length
+              ? html`<small
+                  >${t("Individual", "Individuale")} ·
+                  ${c.retained.map((a: string) => label[a]).join(", ")}</small
+                >`
+              : nothing}
+            ${c.rows.map(
+              (row: any) =>
+                html`<div class="change">
+                  <strong>${label[row.activity]}</strong> · ${row.prior || "—"}
+                  → ${row.next || "—"}
+                  <div>
+                    ${this.describe(row.before)} → ${this.describe(row.after)}
+                  </div>
+                  ${row.blocked
+                    ? t("Blocked by room", "Oprită în cameră")
+                    : nothing}
+                </div>`,
+            )}
+          </details>`,
+      )}
+      <button
+        class="primary"
+        ?disabled=${!r.added && !r.updated}
+        @click=${() => this.run(() => this.profiles(true))}
+      >
+        ${t("Apply profiles", "Aplică profilurile")}
+      </button>
+      <button
+        @click=${() => {
+          this.report = null;
+        }}
+      >
+        ${t("Cancel", "Anulează")}
+      </button>
+    </section>`;
+  }
   async preview(file: File) {
     this.report = null;
     this.files.clear();
@@ -129,6 +304,12 @@ class Transfer extends LitElement {
     const manifest = zip ? this.files.get("leafroster.json") : bytes;
     if (!manifest) throw Error("Missing leafroster.json");
     const data = JSON.parse(strFromU8(manifest));
+    if (!zip && data?.kind === "leafroster.profiles") {
+      this.data = data;
+      this.replace = false;
+      this.keep = true;
+      return this.profiles();
+    }
     if (
       !Array.isArray(data.photos) ||
       data.photos.some(
@@ -178,7 +359,7 @@ class Transfer extends LitElement {
   render() {
     const t = this.t;
     return html`<h1>${t("Settings", "Setări")}</h1>
-      <p>LeafRoster · 1.1.0</p>
+      <p>LeafRoster · 1.3.0</p>
       <fieldset ?disabled=${this.busy}>
         <h2>Export</h2>
         <p>
@@ -196,8 +377,8 @@ class Transfer extends LitElement {
         <h2>Import</h2>
         <p>
           ${t(
-            "Choose a LeafRoster file. JSON up to 2.5 MB or ZIP up to 128 MiB. Photos transfer after the records. Retry the same file if interrupted.",
-            "Alege un fișier LeafRoster. JSON până la 2,5 MB sau ZIP până la 128 MiB. Fotografiile se transferă după date. Reia cu același fișier dacă transferul se întrerupe.",
+            "Choose a LeafRoster backup or profile plan. JSON up to 2.5 MB or ZIP up to 128 MiB. Photos transfer after the records. Retry the same file if interrupted.",
+            "Alege o copie LeafRoster sau un plan de profiluri. JSON până la 2,5 MB sau ZIP până la 128 MiB. Fotografiile se transferă după date. Reia cu același fișier dacă transferul se întrerupe.",
           )}
         </p>
         <input
@@ -210,22 +391,24 @@ class Transfer extends LitElement {
           }}
         />
         ${this.report
-          ? html`<h3>${this.summary(this.report)}</h3>
-              <p>${this.data.photos.length} ${t("photos", "fotografii")}</p>
-              ${this.report.warnings.map((w: string) => html`<p>${w}</p>`)}
-              <button
-                class="primary"
-                @click=${() => this.run(() => this.apply())}
-              >
-                ${t("Confirm import", "Confirmă importul")}</button
-              ><button
-                @click=${() => {
-                  this.report = null;
-                  this.files.clear();
-                }}
-              >
-                ${t("Cancel", "Anulează")}
-              </button>`
+          ? this.report.changes
+            ? this.profilePreview()
+            : html`<h3>${this.summary(this.report)}</h3>
+                <p>${this.data.photos.length} ${t("photos", "fotografii")}</p>
+                ${this.report.warnings.map((w: string) => html`<p>${w}</p>`)}
+                <button
+                  class="primary"
+                  @click=${() => this.run(() => this.apply())}
+                >
+                  ${t("Confirm import", "Confirmă importul")}</button
+                ><button
+                  @click=${() => {
+                    this.report = null;
+                    this.files.clear();
+                  }}
+                >
+                  ${t("Cancel", "Anulează")}
+                </button>`
           : nothing}
       </fieldset>
       <p role="status">${this.message}</p>
@@ -247,6 +430,38 @@ class Transfer extends LitElement {
         --on-accent: inherit;
         --muted: inherit;
         --line: inherit;
+      }
+      .plan label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 0;
+      }
+      .plan input {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent);
+      }
+      .plan details {
+        border-bottom: 1px solid var(--line);
+        overflow-wrap: anywhere;
+      }
+      .plan summary {
+        cursor: pointer;
+        padding: 14px 0;
+        font-weight: 600;
+      }
+      .plan .change {
+        padding: 10px 12px;
+        background: var(--bg);
+        border-radius: 12px;
+        margin: 6px 0;
+        font-size: 14px;
+      }
+      .plan .change div {
+        color: var(--muted);
+        margin-top: 5px;
       }
       fieldset {
         min-width: 0;

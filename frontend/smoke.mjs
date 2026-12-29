@@ -64,6 +64,8 @@ try {
               targets: { "persistent_notification.create": "Home Assistant" },
               timezone: "Europe/Bucharest",
             };
+          case "profiles/import":
+            return window.care({ ...params, pack: params.data });
           case "care/list":
             return window.care(null);
           case "care/apply":
@@ -179,6 +181,46 @@ try {
   await alerts.getByText("Test sent.").waitFor();
   assert.equal(await page.evaluate(() => window.preferences.advance), 14);
   assert.ok(await alerts.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  const pid = await page.evaluate(
+    async () => (await window.care(null)).plants[0].id,
+  );
+  const key = "2fa155da-bf35-4d0f-87f2-4b6cba748aa2";
+  const pack = {
+    kind: "leafroster.profiles",
+    version: 1,
+    profiles: [
+      {
+        id: key,
+        name: "Lemon summer",
+        rules: {
+          watering: {
+            enabled: true,
+            intervals: [12, 12, 10, 9, 7, 5, 4, 4, 7, 9, 12, 12],
+          },
+        },
+      },
+    ],
+    assignments: [{ id: pid, profile_id: key }],
+  };
+  const transfer = page.locator("lr-transfer");
+  await transfer
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "profiles.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(pack)),
+    });
+  await transfer.getByText(/Individual rules still/).waitFor();
+  await transfer.getByLabel(/Replace individual/).check();
+  await transfer.locator("summary").click();
+  await transfer.getByText(/12 · 12 · 10/).waitFor();
+  assert.ok(await transfer.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await transfer.getByRole("button", { name: "Apply profiles" }).click();
+  await transfer.getByText(/Plants updated.*1/).waitFor();
+  const migrated = await page.evaluate(() => window.care(null));
+  assert.equal(migrated.plants[0].profile_id, key);
+  assert.ok(!migrated.plants[0].overrides.watering);
+  assert.ok(migrated.plants[0].overrides.repotting);
   await page.getByText("Plants", { exact: true }).click();
   await page.locator("leafroster-panel").evaluate(async (panel) => {
     panel.rooms = Array.from({ length: 22 }, (_, i) => ({

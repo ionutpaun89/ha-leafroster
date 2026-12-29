@@ -7,7 +7,7 @@
 
 Local plant care for Home Assistant · [Product specification](LEAFROSTER_SPEC.md) · [MIT](LICENSE)
 
-## 1.2.2 · Beta
+## 1.3.0 · Beta
 
 Tested on Home Assistant Core 2026.10.4 with Python 3.14.2. Other HA versions and HA OS have not been verified. The minimum compatible Core version is still under evaluation.
 
@@ -22,6 +22,8 @@ Open **LeafRoster** in the sidebar. The English/Romanian panel follows the Home 
 **Care → Today** shows outstanding tasks, progress and Leafy. Choose a plant, select Schedule, enable the activity and set days between occurrences for each month. Zero pauses a month. Use Copy January to fill the year. Set the first due date if no previous care is known. For **Repot → Schedule**, choose Disabled, Fixed date or Recurring. Set a whole number of months or years and select the permitted months. Quick choices cover 6, 12, 24 and 36 months. Use a first due date when no repotting is recorded. Profiles can share intervals and allowed months. Dates and history belong to each plant. A fixed date remains a one-off appointment.
 
 Repotting uses calendar months. A missing day becomes the last day of the destination month. A date outside the window moves forward to the first day of the next permitted month. A 24-month schedule with a September 2026 first date and March–May enabled shows March 1, 2027, then March 1, 2029 if completed on time. The next two recurring dates are projections assuming timely completion.
+
+**Seasonal plan import** is available in **Settings → Import**. Select a [profile plan](docs/transfer.md#profile-plans), compare dates and rules, then apply to existing plants. Matching individual rules stay in force unless you explicitly replace them.
 
 **Care → Profiles** lets you reuse recurring rules. Select a profile in the plant’s care view. Individual activity settings take priority until you select Use profile rule. Detach all plants before deleting a profile. Archived plants must be restored before editing.
 

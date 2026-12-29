@@ -116,6 +116,7 @@ def _state(states, today):
                     "last_completed_date",
                     "first_due_date",
                     "next_date_override",
+                    "preserved_date",
                     "snooze_until",
                     "last_skip_effective_date",
                 }
@@ -145,6 +146,134 @@ def _relink(values, sensors, warnings):
             values[key] = None
 
 
+def profile_pack(repo, data, areas, today, replace, keep, confirmation=None):
+    """Preview or atomically apply a plan for existing plants only."""
+    from .scheduler import evaluate
+
+    _validate_size(data)
+    _require(
+        data["kind"] == "leafroster.profiles"
+        and type(data["version"]) is int
+        and data["version"] == 1
+    )
+    _require(set(data) == {"kind", "version", "profiles", "assignments"})
+    _require(type(replace) is bool and type(keep) is bool)
+    _require(0 < len(data["profiles"]) <= 250 and 0 < len(data["assignments"]) <= 250)
+    incoming = {}
+    for key, profile in _records(data["profiles"]):
+        rules = profile["rules"]
+        _rules(rules)
+        _require(rules and "next_date" not in rules.get("repotting", {}))
+        incoming[key] = dict(
+            id=key, name=validate_text(profile["name"], "name"), rules=rules
+        )
+    with repo.transaction() as db:
+        profiles, rooms, plants = care._read(db)
+        additions = []
+        for key, profile in incoming.items():
+            if key in profiles:
+                if profile != profiles[key]:
+                    raise ValueError("profile_conflict")
+            else:
+                additions.append(profile)
+        changes = []
+        writes = []
+        for pid, assignment in _records(data["assignments"]):
+            key = assignment["profile_id"]
+            _require(key in incoming)
+            if pid not in plants or plants[pid]["archived_at"]:
+                raise ValueError("unknown_plant")
+            plant = plants[pid]
+            old = profiles.get(plant["profile_id"], {})
+            new = incoming[key]
+            overrides = plant["overrides"].copy()
+            states = plant["states"]
+            rows = []
+            for a in ACTIVITIES:
+                before = overrides.get(a, old.get("rules", {}).get(a))
+                removed = replace and a in new["rules"] and a in overrides
+                if removed:
+                    overrides.pop(a)
+                after = overrides.get(a, new["rules"].get(a))
+                if not removed and before == after:
+                    continue
+                state = states.get(a, {}).copy()
+                prior = evaluate(before, state, today)["due_date"]
+                for field in ("preserved_date", "next_date_override", "snooze_until"):
+                    state.pop(field, None)
+                if (
+                    prior
+                    and after
+                    and after["enabled"]
+                    and any(after.get("intervals", [1]))
+                ):
+                    if keep:
+                        state["preserved_date"] = prior
+                    elif not any(
+                        state.get(k)
+                        for k in (
+                            "last_completed_date",
+                            "last_skip_effective_date",
+                            "first_due_date",
+                        )
+                    ):
+                        # Without history a recurrence needs its first appointment.
+                        state["first_due_date"] = prior
+                states[a] = state
+                next_due = evaluate(after, state, today)["due_date"]
+                area = plant["area_id"]
+                blocked = a == "misting" and (
+                    area not in areas or not rooms.get(area, {}).get("misting_enabled")
+                )
+                rows.append(
+                    dict(
+                        activity=a,
+                        before=before,
+                        after=after,
+                        prior=prior,
+                        next=next_due,
+                        blocked=blocked,
+                        removed=removed,
+                    )
+                )
+            changes.append(
+                dict(
+                    id=pid,
+                    name=plant["name"],
+                    previous=old.get("name"),
+                    profile=new["name"],
+                    rows=rows,
+                    retained=sorted(overrides),
+                )
+            )
+            if rows or plant["profile_id"] != key:
+                writes.append((pid, key, json.dumps(overrides), json.dumps(states)))
+        revision = db.execute("SELECT value FROM care_revision").fetchone()[0]
+        fingerprint = hashlib.sha256(
+            json.dumps(
+                [data, replace, keep, revision, today.isoformat(), changes],
+                sort_keys=True,
+            ).encode()
+        ).hexdigest()
+        if confirmation is not None:
+            if confirmation != fingerprint:
+                raise ValueError("stale_preview")
+            for p in additions:
+                db.execute(
+                    "INSERT INTO profiles VALUES(?,?,?)",
+                    (p["id"], p["name"], json.dumps(p["rules"])),
+                )
+            db.executemany("INSERT OR REPLACE INTO care VALUES(?,?,?,?)", writes)
+            if additions or writes:
+                db.execute("UPDATE care_revision SET value=value+1")
+        return dict(
+            token=fingerprint,
+            added=len(additions),
+            updated=len(writes),
+            changes=changes,
+        )
+
+
 def import_data(repo, data, areas, sensors, today, apply=False):
     """Insert new specimens only. Preview exercises the same writes in a savepoint."""
     _validate_size(data)
@@ -159,7 +288,7 @@ def import_data(repo, data, areas, sensors, today, apply=False):
         db.execute(photos._SCHEMA)
         for key, profile in _records(data["profiles"]):
             rules = _rules(profile["rules"])
-            _require("next_date" not in profile["rules"].get("repotting",{}))
+            _require("next_date" not in profile["rules"].get("repotting", {}))
             name = validate_text(profile["name"], "name")
             profiles.add(key)
             prior = db.execute(
@@ -375,6 +504,21 @@ def async_register(hass: HomeAssistant) -> None:
             async with gate:
                 if command == "export":
                     result = {"data": await job(export_data, repo)}
+                elif command == "profiles/import":
+                    result = await job(
+                        profile_pack,
+                        repo,
+                        msg["data"],
+                        {a.id for a in ar.async_get(hass).async_list_areas()},
+                        dt_util.now().date(),
+                        msg["replace"],
+                        msg["keep"],
+                        msg.get("confirmation"),
+                    )
+                    if "confirmation" in msg:
+                        from .runtime import async_refresh
+
+                        await async_refresh(hass)
                 elif command == "export/photo":
                     result = await job(export_photo, repo, folder, msg["photo_id"])
                 elif command == "import/photo":
@@ -401,8 +545,12 @@ def async_register(hass: HomeAssistant) -> None:
                         from .runtime import async_refresh
 
                         await async_refresh(hass)
+        except ValueError as err:
+            code = str(err)
+            if code not in {"profile_conflict", "stale_preview", "unknown_plant"}:
+                code = "invalid_transfer"
+            connection.send_error(msg["id"], code, "Check the file and preview again.")
         except (
-            ValueError,
             TypeError,
             KeyError,
             AttributeError,
@@ -422,6 +570,15 @@ def async_register(hass: HomeAssistant) -> None:
 
     for command, fields in (
         ("export", {}),
+        (
+            "profiles/import",
+            {
+                vol.Required("data"): dict,
+                vol.Required("replace"): bool,
+                vol.Required("keep"): bool,
+                vol.Optional("confirmation"): str,
+            },
+        ),
         ("import/preview", {vol.Required("data"): dict}),
         ("import/apply", {vol.Required("data"): dict}),
         ("export/photo", {vol.Required("photo_id"): str}),

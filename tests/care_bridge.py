@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 from custom_components.leafroster.care import execute
 from custom_components.leafroster.repository import Repository
+from custom_components.leafroster.transfer import profile_pack
 
 with TemporaryDirectory() as folder:
     repo = Repository(Path(folder) / "smoke.db")
@@ -17,6 +18,17 @@ with TemporaryDirectory() as folder:
         payload = json.loads(line)
         if payload and payload.get("plant_ids") == ["1"]:
             payload["plant_ids"] = [plant["id"]]
-        result = execute(repo, {}, date(2026, 6, 1), "test", payload)
+        if payload and "pack" in payload:
+            result = profile_pack(
+                repo,
+                payload["pack"],
+                {},
+                date(2026, 6, 1),
+                payload["replace"],
+                payload["keep"],
+                payload.get("confirmation"),
+            )
+        else:
+            result = execute(repo, {}, date(2026, 6, 1), "test", payload)
         print(json.dumps(result), flush=True)
     repo.close()

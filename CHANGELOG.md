@@ -1,5 +1,9 @@
 # LeafRoster release notes
 
+## 1.3.0 · Seasonal profile plans
+
+Preview and apply recurring care profiles to existing plants in Settings → Import. Compare dates and rules, opt into replacing individual rules, and optionally keep each next occurrence through a seasonal pause. Profiles now list their plants. Regular backup import stays additive. Back up before applying a plan. Older versions do not understand preserved dates.
+
 ## 1.2.2 · Room filters
 
 Show occupied rooms with plant counts in Plants and Archive. Filters wrap on desktop and scroll horizontally on small screens. All Home Assistant Areas remain available in Rooms and the plant editor.

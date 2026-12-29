@@ -1222,6 +1222,13 @@ class Care extends LitElement {
                             (p: any) =>
                               html`<section>
                                 <strong>${p.name}</strong>
+                                <p>
+                                  ${t("Plants", "Plante")} ·
+                                  ${d.plants
+                                    .filter((x: any) => x.profile_id === p.id)
+                                    .map((x: any) => x.name)
+                                    .join(", ") || "—"}
+                                </p>
                                 <div class="actions">
                                   <button @click=${() => (this.draft = p)}>
                                     ${t("Edit", "Editează")}</button

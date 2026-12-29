@@ -84,7 +84,10 @@ def evaluate(rule, state, today, *, suppressed=False):
         return {"status": "disabled", "due_date": None}
     anchor = state.get("last_skip_effective_date") or state.get("last_completed_date")
     fixed = state.get("snooze_until") or state.get("next_date_override")
-    if intervals is None:
+    if state.get("preserved_date") and not state.get("snooze_until"):
+        # A single occurrence explicitly kept during profile migration can fall in a paused month.
+        day = parse(state["preserved_date"])
+    elif intervals is None:
         due = fixed or rule["next_date"]
         if not due:
             return {"status": "unconfigured", "due_date": None}
