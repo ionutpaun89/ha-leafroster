@@ -1,5 +1,10 @@
 # LeafRoster
 
+> [!WARNING]
+> **Work in progress — use at your own risk.**
+> LeafRoster is in beta. Bugs and breaking changes may affect your plant data or reminders.
+> Back up Home Assistant before installing or updating.
+
 Local plant care for Home Assistant · [Product specification](LEAFROSTER_SPEC.md) · [MIT](LICENSE)
 
 ## 1.2.1 · Beta
