@@ -25,6 +25,7 @@ out.parent.mkdir(exist_ok=True)
 files = [
     *root.glob("*.py"),
     *root.glob("*.json"),
+    *root.glob("brand/*.png"),
     *root.glob("translations/*.json"),
     root / "services.yaml",
     bundle,

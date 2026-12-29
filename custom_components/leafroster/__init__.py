@@ -10,11 +10,15 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from . import photos, reminders, runtime, transfer, websocket
 from .const import DOMAIN
 from .repository import Repository
+
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -54,7 +58,7 @@ async def async_setup_entry(
             "leafroster-panel",
             sidebar_title="LeafRoster",
             sidebar_icon="mdi:leaf",
-            module_url="/leafroster-assets/panel.js?v=1.2.0-1",
+            module_url="/leafroster-assets/panel.js?v=1.2.1",
         )
     except BaseException:
         await hass.async_add_executor_job(repository.close)

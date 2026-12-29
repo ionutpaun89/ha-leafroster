@@ -1,5 +1,9 @@
 # LeafRoster release notes
 
+## 1.2.1 · HACS installation
+
+Include light and dark brand icons, declare config-entry-only setup and use the Pillow version provided by Home Assistant.
+
 ## 1.2.0 · Leafy Reminders
 
 Configure shared, opt-in reminders in Settings. Choose HA destinations, days, activities and local delivery times. The evening summary checks remaining tasks again. Optional repotting alerts use the next scheduled date. The new settings live in the HA config entry and leave the plant database unchanged.
