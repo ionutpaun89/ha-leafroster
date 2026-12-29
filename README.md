@@ -7,7 +7,7 @@
 
 Local plant care for Home Assistant · [Product specification](LEAFROSTER_SPEC.md) · [MIT](LICENSE)
 
-## 1.2.1 · Beta
+## 1.2.2 · Beta
 
 Tested on Home Assistant Core 2026.10.4 with Python 3.14.2. Other HA versions and HA OS have not been verified. The minimum compatible Core version is still under evaluation.
 

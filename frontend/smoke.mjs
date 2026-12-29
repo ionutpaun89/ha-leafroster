@@ -179,6 +179,40 @@ try {
   await alerts.getByText("Test sent.").waitFor();
   assert.equal(await page.evaluate(() => window.preferences.advance), 14);
   assert.ok(await alerts.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await page.getByText("Plants", { exact: true }).click();
+  await page.locator("leafroster-panel").evaluate(async (panel) => {
+    panel.rooms = Array.from({ length: 22 }, (_, i) => ({
+      area_id: "room" + i,
+      name: "Room with long name " + i,
+    }));
+    panel.plants = Array.from({ length: 25 }, (_, i) => ({
+      id: String(i),
+      name: String(i),
+      area_id: "room" + (i % 6),
+    }));
+    panel.requestUpdate();
+    await panel.updateComplete;
+  });
+  const filters = page.locator(".chips button");
+  assert.equal(await filters.count(), 7);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 810 });
+    assert.ok(
+      await filters.evaluateAll((items) =>
+        items.every((b) => b.scrollWidth <= b.clientWidth + 1),
+      ),
+    );
+    if (width > 640)
+      assert.ok(
+        await page
+          .locator(".chips")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+    await filters.last().click();
+    assert.equal(await page.locator(".card").count(), 4);
+    await filters.first().click();
+    assert.equal(await page.locator(".card").count(), 25);
+  }
   assert.deepEqual(errors, []);
   console.log("Mobile and desktop smoke checks passed");
 } finally {

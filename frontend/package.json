@@ -1,7 +1,7 @@
 {
   "name": "leafroster",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && esbuild src/panel.ts --bundle --format=esm --minify --loader:.svg=dataurl --outfile=../custom_components/leafroster/frontend/panel.js"

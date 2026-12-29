@@ -1,5 +1,9 @@
 # LeafRoster release notes
 
+## 1.2.2 · Room filters
+
+Show occupied rooms with plant counts in Plants and Archive. Filters wrap on desktop and scroll horizontally on small screens. All Home Assistant Areas remain available in Rooms and the plant editor.
+
 ## 1.2.1 · HACS installation
 
 Include light and dark brand icons, declare config-entry-only setup and use the Pillow version provided by Home Assistant.

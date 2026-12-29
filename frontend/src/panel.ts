@@ -549,9 +549,17 @@ class LeafRoster extends LitElement {
       archived = this.page === "archive",
       rooms = this.page === "rooms";
     const all = this.plants.filter((p) => !!p.archived_at === archived);
+    const counts = new Map<string, number>();
+    for (const plant of all) {
+      counts.set(plant.area_id, (counts.get(plant.area_id) ?? 0) + 1);
+    }
+    const occupied = this.rooms.filter((r) => counts.has(r.area_id));
+    const active = occupied.some((r) => r.area_id === this.filter)
+      ? this.filter
+      : "";
     const results = all.filter(
       (p) =>
-        (!this.filter || p.area_id === this.filter) &&
+        (!active || p.area_id === active) &&
         [p.name, p.common_name, p.scientific_name, p.cultivar]
           .join(" ")
           .toLowerCase()
@@ -587,7 +595,7 @@ class LeafRoster extends LitElement {
           ? html`<button
               class="primary"
               aria-label=${add}
-              @click=${() => (this.edit = { area_id: this.filter || null })}
+              @click=${() => (this.edit = { area_id: active || null })}
             >
               ${icon(Plus)}<span>${add}</span>
             </button>`
@@ -613,17 +621,24 @@ class LeafRoster extends LitElement {
                 ${icon(this.list ? LayoutGrid : List)}
               </button>
             </div>
-            <div class="chips">
-              ${[{ area_id: "", name: t("All", "Toate") }, ...this.rooms].map(
+            <div
+              class="chips"
+              role="group"
+              aria-label=${t("Filter by room", "Filtrează după cameră")}
+            >
+              ${[{ area_id: "", name: t("All", "Toate") }, ...occupied].map(
                 (r) =>
                   html`<button
-                    aria-pressed=${this.filter === r.area_id}
+                    aria-pressed=${active === r.area_id}
                     @click=${() => {
                       this.selected.clear();
                       this.filter = r.area_id;
                     }}
                   >
-                    ${r.name}
+                    <span>${r.name}</span
+                    ><span class="count"
+                      >${r.area_id ? counts.get(r.area_id) : all.length}</span
+                    >
                   </button>`,
               )}
             </div>`
@@ -646,8 +661,8 @@ class LeafRoster extends LitElement {
                     <div>
                       <strong>${r.name}</strong>
                       <p>
-                        ${t("Plants", "Plante")}:
-                        ${all.filter((p) => p.area_id === r.area_id).length} ·
+                        ${t("Plants", "Plante")}: ${counts.get(r.area_id) ?? 0}
+                        ·
                         ${[
                           this.reading(r.temperature_entity_id),
                           this.reading(r.humidity_entity_id),

@@ -139,14 +139,33 @@ export const styles = css`
   }
   .chips {
     display: flex;
-    gap: 10px;
-    overflow: auto;
-    padding: 16px 2px 22px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 2px 20px;
   }
   .chips button {
-    border-radius: 32px;
-    padding: 8px 18px;
-    white-space: nowrap;
+    flex: none;
+    max-width: 100%;
+    border-radius: 24px;
+    padding: 7px 13px;
+    gap: 8px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .chips .count {
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  @container (max-width: 640px) {
+    .chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding-bottom: 12px;
+      margin-bottom: 8px;
+    }
   }
   .chips button[aria-pressed="true"] {
     background: var(--mint);
