@@ -40,6 +40,7 @@ class Care extends LitElement {
     month: { state: true },
     day: { state: true },
     filters: { state: true },
+    groupBy: { state: true },
     selection: { state: true },
     data: { state: true },
     pid: {},
@@ -58,6 +59,7 @@ class Care extends LitElement {
   month = "";
   day = "";
   filters: Record<string, string> = {};
+  groupBy = "room";
   selection = new Set<string>();
   pid = "";
   tab = "today";
@@ -72,6 +74,12 @@ class Care extends LitElement {
   timer: any;
   connectedCallback() {
     super.connectedCallback();
+    try {
+      if (localStorage.getItem("leafroster.today.groupBy") === "activity")
+        this.groupBy = "activity";
+    } catch {
+      /* Storage may be disabled in embedded browsers. */
+    }
     this.pid = this.initial || "";
     void this.load();
     this.timer = setInterval(() => {
@@ -634,7 +642,16 @@ class Care extends LitElement {
                     />`
                   : nothing}${this.name(p.id)}
               </button>`
-            : nothing} <strong>${this.label(a)}</strong> ·
+            : nothing}
+          <strong
+            >${!this.pid && this.groupBy === "activity"
+              ? p.room ||
+                (p.area_id
+                  ? t("Missing area", "Zonă inexistentă")
+                  : t("Unassigned", "Fără zonă"))
+              : this.label(a)}</strong
+          >
+          ·
           <span class=${q.status}>${this.label(q.status)}</span> ${q.due_date ||
           ""}
         </div>
@@ -762,11 +779,11 @@ class Care extends LitElement {
         .map(([k, v]) => ["history_" + k, v]),
     );
   }
-  private matchesFilter(q: any) {
+  private matchesFilter(q: any, ignoreActivity = false) {
     const { plant_id, activity, area_id } = this.filters;
     return (
       (!plant_id || q.plant_id === plant_id) &&
-      (!activity || q.activity === activity) &&
+      (ignoreActivity || !activity || q.activity === activity) &&
       (!area_id ||
         (this.plantById.get(q.plant_id)?.area_id || "_none") === area_id)
     );
@@ -931,27 +948,71 @@ class Care extends LitElement {
   private todayList(available: any[], due: any[]) {
     const t = this.t;
     const status = this.filters.status;
-    const filtered = (
+    const candidates = (
       status
         ? available.filter((q) => status === "all" || q.status === status)
         : due
-    ).filter((q) => this.matchesFilter(q));
+    ).filter((q) => this.matchesFilter(q, true));
+    const filtered = candidates.filter(
+      (q) => !this.filters.activity || this.filters.activity === q.activity,
+    );
+    const byActivity = this.groupBy === "activity";
     const usable = filtered.filter((q) =>
       ["overdue", "due_today", "upcoming"].includes(q.status),
     );
     const groups = new Map<string, any[]>();
     for (const q of filtered) {
-      const key = this.plantById.get(q.plant_id)?.area_id || "";
+      const key = byActivity
+        ? q.activity
+        : this.plantById.get(q.plant_id)?.area_id || "";
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(q);
     }
     return html`
       ${this.filterBar()}
-      <div class="actions counts">
-        ${[...recurring, "repotting"].map((a) => {
-          const count = filtered.filter((q) => q.activity === a).length;
-          return count
-            ? html`<span class=${a}>${this.label(a)} · ${count}</span>`
+      <div
+        class="actions grouping"
+        role="group"
+        aria-label=${t("Group by", "Grupează după")}
+      >
+        <small>${t("Group by", "Grupează după")}</small>
+        ${["room", "activity"].map(
+          (key) =>
+            html`<button
+              aria-pressed=${this.groupBy === key}
+              @click=${() => {
+                this.groupBy = key;
+                try {
+                  localStorage.setItem("leafroster.today.groupBy", key);
+                } catch {
+                  /* Use session state only. */
+                }
+              }}
+            >
+              ${key === "room"
+                ? t("Room", "Cameră")
+                : t("Activity", "Activitate")}
+            </button>`,
+        )}
+      </div>
+      <div
+        class="actions counts"
+        role="group"
+        aria-label=${t("Filter by activity", "Filtrează după activitate")}
+      >
+        ${["", ...recurring, "repotting"].map((a) => {
+          const count = a
+            ? candidates.filter((q) => q.activity === a).length
+            : candidates.length;
+          const active = (this.filters.activity || "") === a;
+          return count || active || !a
+            ? html`<button
+                class=${a || "all"}
+                aria-pressed=${active}
+                @click=${() => this.setFilter("activity", active ? "" : a)}
+              >
+                ${this.label(a || "all")} · ${count}
+              </button>`
             : nothing;
         })}
       </div>
@@ -967,10 +1028,12 @@ class Care extends LitElement {
       ${[...groups].map(
         ([area, qs]) =>
           html`<h3>
-              ${area
-                ? this.plantById.get(qs[0].plant_id)?.room ||
-                  t("Missing area", "Zonă inexistentă")
-                : t("Unassigned", "Fără zonă")}
+              ${byActivity
+                ? this.label(area)
+                : area
+                  ? this.plantById.get(qs[0].plant_id)?.room ||
+                    t("Missing area", "Zonă inexistentă")
+                  : t("Unassigned", "Fără zonă")}
               · ${qs.length}
             </h3>
             ${qs.map((q) => this.task(q))}`,
@@ -1436,26 +1499,38 @@ class Care extends LitElement {
         width: 21px;
         vertical-align: middle;
       }
-      .counts span {
+      .grouping button[aria-pressed="true"] {
+        background: var(--mint);
+        color: var(--accent);
+      }
+      .counts button[aria-pressed="true"] {
+        box-shadow: inset 0 0 0 2px currentColor;
+      }
+      .counts .all {
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--line);
+      }
+      .counts button {
         padding: 8px 14px;
         font-size: 14px;
         font-weight: 650;
         border-radius: 20px;
         color: #242c33;
       }
-      .watering {
+      .counts .watering {
         background: #dceeff;
       }
-      .fertilizing {
+      .counts .fertilizing {
         background: #ffe1cf;
       }
-      .misting {
+      .counts .misting {
         background: #e8e2fa;
       }
-      .cleaning {
+      .counts .cleaning {
         background: #ddf5e5;
       }
-      .repotting {
+      .counts .repotting {
         background: #ffe8a9;
       }
       .week {

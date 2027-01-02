@@ -103,6 +103,13 @@ try {
   }
   await sidebar.evaluate((el) => el.remove());
   await page.setViewportSize({ width: 375, height: 810 });
+  const nav = page.locator("leafroster-panel nav");
+  const bottomButton = await buttons[0].boundingBox();
+  assert.ok(810 - bottomButton.y - bottomButton.height >= 20);
+  assert.ok(
+    (await nav.boundingBox()).y >=
+      (await page.locator("leafroster-panel .scroll").boundingBox()).height,
+  );
   await page.locator("button.primary").click();
   await page.locator("[name=name]").fill("Lămâi");
   await page.locator("form button.primary").click();
@@ -159,6 +166,22 @@ try {
   assert.equal(await care.locator("[name=period]").inputValue(), "2");
   await care.getByText("Cancel", { exact: true }).click();
   await care.getByText(/‹\s+Today/).click();
+  await care.locator("select[name=status]").selectOption("all");
+  await care.locator(".grouping").getByText("Activity").click();
+  assert.equal(await care.locator("h3").count(), 5);
+  await care.locator(".counts .watering").click();
+  assert.equal(await care.locator(".task").count(), 1);
+  assert.equal(
+    await care.locator("select[name=activity]").inputValue(),
+    "watering",
+  );
+  assert.match(await care.locator("h3").innerText(), /Water.*1/);
+  await care.locator(".counts .repotting").click();
+  assert.match(await care.locator("h3").innerText(), /Repot.*1/);
+  await care.locator(".counts .all").click();
+  assert.equal(await care.locator(".task").count(), 5);
+  await care.locator(".grouping").getByText("Room").click();
+  assert.match(await care.locator("h3").innerText(), /Unassigned.*5/);
   await care.getByText("Profiles", { exact: true }).click();
   await care.getByText(/New profile/).click();
   await care.locator("[name=name]").fill("Indoor");
@@ -203,13 +226,11 @@ try {
     assignments: [{ id: pid, profile_id: key }],
   };
   const transfer = page.locator("lr-transfer");
-  await transfer
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "profiles.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(pack)),
-    });
+  await transfer.locator("input[type=file]").setInputFiles({
+    name: "profiles.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(pack)),
+  });
   await transfer.getByText(/Individual rules still/).waitFor();
   await transfer.getByLabel(/Replace individual/).check();
   await transfer.locator("summary").click();

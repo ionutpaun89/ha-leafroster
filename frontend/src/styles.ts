@@ -344,12 +344,17 @@ export const styles = css`
     overflow: auto;
   }
   @container (max-width: 1080px) {
+    .scroll {
+      --nav-space: calc(68px + max(16px, env(safe-area-inset-bottom, 0px)));
+      height: calc(100% - var(--nav-space));
+    }
     nav {
+      height: var(--nav-space);
       position: absolute;
       inset: auto 0 0;
       background: var(--surface);
       border-top: 1px solid var(--line);
-      padding: 7px 4px calc(7px + env(safe-area-inset-bottom));
+      padding: 7px 4px calc(var(--nav-space) - 61px);
       z-index: 5;
       justify-content: space-evenly;
       gap: 0;
@@ -367,6 +372,7 @@ export const styles = css`
     }
     main {
       padding-top: 4px;
+      padding-bottom: 24px;
     }
     .grid:not(.compact) {
       grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,5 +1,9 @@
 # LeafRoster release notes
 
+## 1.3.1 · Mobile navigation and care filters
+
+The bottom menu now reserves space above the screen edge and stays clear of editor actions. In Care → Today, group tasks by room or activity and tap an activity count to filter the list.
+
 ## 1.3.0 · Seasonal profile plans
 
 Preview and apply recurring care profiles to existing plants in Settings → Import. Compare dates and rules, opt into replacing individual rules, and optionally keep each next occurrence through a seasonal pause. Profiles now list their plants. Regular backup import stays additive. Back up before applying a plan. Older versions do not understand preserved dates.

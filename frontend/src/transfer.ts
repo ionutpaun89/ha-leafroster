@@ -359,7 +359,7 @@ class Transfer extends LitElement {
   render() {
     const t = this.t;
     return html`<h1>${t("Settings", "Setări")}</h1>
-      <p>LeafRoster · 1.3.0</p>
+      <p>LeafRoster · 1.3.1</p>
       <fieldset ?disabled=${this.busy}>
         <h2>Export</h2>
         <p>
