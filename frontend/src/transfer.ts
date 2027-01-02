@@ -1,3 +1,4 @@
+import { version } from "../package.json";
 import { LitElement, html, css, nothing } from "lit";
 import { Unzip, zipSync, strToU8, strFromU8 } from "fflate";
 import { styles } from "./styles";
@@ -359,7 +360,7 @@ class Transfer extends LitElement {
   render() {
     const t = this.t;
     return html`<h1>${t("Settings", "Setări")}</h1>
-      <p>LeafRoster · 1.3.1</p>
+      <p>LeafRoster · ${version}</p>
       <fieldset ?disabled=${this.busy}>
         <h2>Export</h2>
         <p>

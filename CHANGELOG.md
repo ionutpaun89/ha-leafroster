@@ -1,5 +1,9 @@
 # LeafRoster release notes
 
+## 1.3.2 · Versioned updates for HACS
+
+LeafRoster now publishes GitHub Releases for version tags. Choose a numbered release in HACS to follow updates. Settings reads the frontend version from the package at build time. Existing schedules, photos and notification preferences are unchanged.
+
 ## 1.3.1 · Mobile navigation and care filters
 
 The bottom menu now reserves space above the screen edge and stays clear of editor actions. In Care → Today, group tasks by room or activity and tap an activity count to filter the list.

@@ -7,7 +7,7 @@
 
 Local plant care for Home Assistant · [Product specification](LEAFROSTER_SPEC.md) · [MIT](LICENSE)
 
-## 1.3.1 · Beta
+## 1.3.2 · Beta
 
 Tested on Home Assistant Core 2026.10.4 with Python 3.14.2. Other HA versions and HA OS have not been verified. The minimum compatible Core version is still under evaluation.
 
@@ -52,7 +52,7 @@ The authenticated WebSocket commands are `leafroster/care/list` (optional histor
 3. Open **LeafRoster** in HACS, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration → LeafRoster**. The panel appears in the sidebar. Notifications are off by default.
 
-This is a custom repository. Until a GitHub Release is published, HACS downloads the default branch. Check the [release notes](CHANGELOG.md) before updating.
+This is a custom repository. Choose the latest published release in HACS to follow versioned updates. If you previously installed from the main branch, switch to a numbered release in HACS. Check the [release notes](CHANGELOG.md) before updating.
 
 ## Manual installation and upgrade
 
@@ -60,6 +60,10 @@ This is a custom repository. Until a GitHub Release is published, HACS downloads
 2. Extract the manual ZIP into the configuration directory or copy `custom_components/leafroster` there under `custom_components`. Start Home Assistant.
 3. For a new installation open **Settings → Devices & services → Add integration → LeafRoster**. Open the sidebar panel, add a plant, attach a cover photo and reload. Check the plant, settings and photo persist.
 4. All authenticated users share the collection. Private photos and SQLite data live outside the public web directory. The compiled UI is included. No Node installation is needed on HA.
+
+## GitHub releases
+
+After validation, push a version tag such as `v1.3.2` matching both the integration manifest and the frontend package version. GitHub Actions publishes the tagged source for HACS and attaches a separate manual ZIP with release notes from CHANGELOG.md. A suffix such as `-beta.1` marks a pre-release. To retry an existing tag, run **Actions → Publish LeafRoster → Run workflow** on main and enter the tag. Existing releases are left unchanged.
 
 ## Building a manual install ZIP
 

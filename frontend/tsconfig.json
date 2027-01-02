@@ -2,6 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "moduleResolution": "bundler",
+    "resolveJsonModule": true,
     "module": "ESNext",
     "useDefineForClassFields": false,
     "skipLibCheck": true,

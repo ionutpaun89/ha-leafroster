@@ -58,7 +58,7 @@ async def async_setup_entry(
             "leafroster-panel",
             sidebar_title="LeafRoster",
             sidebar_icon="mdi:leaf",
-            module_url="/leafroster-assets/panel.js?v=1.3.1",
+            module_url="/leafroster-assets/panel.js?v=1.3.2",
         )
     except BaseException:
         await hass.async_add_executor_job(repository.close)
