@@ -1,5 +1,9 @@
 # LeafRoster release notes
 
+## 1.3.3 · iPhone navigation
+
+The bottom navigation now fits the visible Home Assistant panel and respects the bottom safe area. Icons and labels stay together when the available height changes.
+
 ## 1.3.2 · Versioned updates for HACS
 
 LeafRoster now publishes GitHub Releases for version tags. Choose a numbered release in HACS to follow updates. Settings reads the frontend version from the package at build time. Existing schedules, photos and notification preferences are unchanged.

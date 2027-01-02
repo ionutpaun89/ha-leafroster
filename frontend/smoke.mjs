@@ -102,7 +102,31 @@ try {
     await button.click({ trial: true });
   }
   await sidebar.evaluate((el) => el.remove());
+  const iphone = await page.addStyleTag({
+    content: "body {padding-top:59px; --safe-area-inset-bottom:34px;}",
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector("leafroster-panel")
+        .shadowRoot.querySelector("nav")
+        .getBoundingClientRect().bottom === 844,
+  );
+  for (const button of buttons) {
+    const box = await button.boundingBox();
+    assert.ok(box && box.y + box.height <= 844 - 34);
+    await button.click({ trial: true });
+  }
+  await iphone.evaluate((el) => el.remove());
   await page.setViewportSize({ width: 375, height: 810 });
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector("leafroster-panel")
+        .shadowRoot.querySelector("nav")
+        .getBoundingClientRect().bottom === 810,
+  );
   const nav = page.locator("leafroster-panel nav");
   const bottomButton = await buttons[0].boundingBox();
   assert.ok(810 - bottomButton.y - bottomButton.height >= 20);

@@ -81,12 +81,35 @@ class LeafRoster extends LitElement {
     )
       this.navigate("care");
   };
+  private fitPanel = () => {
+    const view = window.visualViewport;
+    const bottom =
+      view && view.scale === 1
+        ? Math.min(window.innerHeight, view.offsetTop + view.height)
+        : window.innerHeight;
+    const top = Math.max(0, this.getBoundingClientRect().top);
+    if (bottom > top)
+      this.style.setProperty(
+        "--lr-visible-height",
+        Math.floor(bottom - top) + "px",
+      );
+  };
+  private panelObserver = new ResizeObserver(this.fitPanel);
+
   connectedCallback() {
     super.connectedCallback();
+    this.panelObserver.observe(this);
+    window.addEventListener("resize", this.fitPanel);
+    window.visualViewport?.addEventListener("resize", this.fitPanel);
+    window.visualViewport?.addEventListener("scroll", this.fitPanel);
     window.addEventListener("location-changed", this.openReminder);
     window.addEventListener("popstate", this.openReminder);
   }
   disconnectedCallback() {
+    this.panelObserver.disconnect();
+    window.removeEventListener("resize", this.fitPanel);
+    window.visualViewport?.removeEventListener("resize", this.fitPanel);
+    window.visualViewport?.removeEventListener("scroll", this.fitPanel);
     window.removeEventListener("location-changed", this.openReminder);
     window.removeEventListener("popstate", this.openReminder);
     super.disconnectedCallback();

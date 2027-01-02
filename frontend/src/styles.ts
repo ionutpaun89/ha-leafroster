@@ -336,7 +336,7 @@ export const styles = css`
   .viewport {
     position: relative;
     container-type: inline-size;
-    height: 100dvh;
+    height: min(100dvh, var(--lr-visible-height, 100dvh));
     max-height: 100%;
   }
   .scroll {
@@ -345,7 +345,14 @@ export const styles = css`
   }
   @container (max-width: 1080px) {
     .scroll {
-      --nav-space: calc(68px + max(16px, env(safe-area-inset-bottom, 0px)));
+      --nav-space: calc(
+        68px +
+          max(
+            16px,
+            var(--safe-area-inset-bottom, 0px),
+            env(safe-area-inset-bottom, 0px)
+          )
+      );
       height: calc(100% - var(--nav-space));
     }
     nav {
